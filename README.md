@@ -1,1 +1,1 @@
-# HAWI-s-Projects
+# HAWI-s-Projects (Deep Learning)
