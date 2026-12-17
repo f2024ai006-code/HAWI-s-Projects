@@ -8,7 +8,7 @@
 | **Institute** | NASTP Institute of Information Technology |
 | **Section** | Fall 2024, BSAI |
 | **Instructor** | Muhammad Haseeb |
-| **Project** | Leakage-free classification of Bangladeshi paddy and mango varieties, with label-efficiency analysis, Grad-CAM and a web demo |
+| **Project** | Leakage-free classification of paddy and mango varieties, with label-efficiency analysis, Grad-CAM and a web demo |
 
 ---
 
