@@ -74,7 +74,7 @@ This project studies the two variety datasets in depth, using **leakage-free spl
 | Week | Work | Output | Status |
 |---|---|---|---|
 | 1 | Find a problem, read papers, write a proposal, create GitHub repo | Proposal + literature table + repo | Done (proposal accepted) |
-| 2 | Prepare data and build baseline models | Notebook + baseline results | In progress (EDA and pre-processing done) |
+| 2 | Prepare data and build baseline models | Notebook + baseline results | Baselines evaluated on both held-out sets |
 | 3 | Build the improved model and run experiments | Results, graphs, saved model | Pending |
 | 4 | Deploy online, write final report, present | Live app + report + slides | Pending |
 
@@ -83,7 +83,7 @@ This project studies the two variety datasets in depth, using **leakage-free spl
 ## Week 2: Data, Pre-processing and Baseline Model
 
 ### 1. Exploratory Data Analysis and Pre-processing
-**Notebook:** [`01_eda_baseline.ipynb`](01_eda_baseline.ipynb) (Google Colab, GPU runtime, seed 42) | **Done by:** Abdul Wahab (F2024AI016)
+**Notebook:** [`01_eda_baseline.ipynb`](01_eda_baseline.ipynb) (Google Colab, GPU runtime, seed 42) | **Original EDA by:** Abdul Wahab (F2024AI016)
 
 #### 1.1 Data quality (original images only)
 
@@ -111,94 +111,53 @@ This project studies the two variety datasets in depth, using **leakage-free spl
 ![Mango samples](figures/mango_samples.png)
 ![Image sizes](figures/image_sizes.png)
 
-#### 1.3 Key observations
-- **Paddy is perfectly balanced** (400 images x 35 classes), so accuracy is a fair metric for paddy.
-- **Mango is strongly imbalanced.** Ashshina Zhinuk (1,286) and Bari-11 (1,244) dominate, while Bari-4 has only 74 images (ratio 17.4). Mango must be evaluated with **macro-F1** and trained with **class weights** (or oversampling).
-- **Different image shapes.** Mango images are tall (504 x 1120) and paddy images are 640 x 480, so all images are resized to 224 x 224 before training.
-- **Data quality is good.** No missing or corrupt files. Exact duplicates (10 paddy, 2 mango) were removed before splitting, so the same image cannot appear in two sets.
-- **Small test classes for mango.** The smallest test classes are Bari-4 (11 images), Banana Mango (12) and Himsagor (16), so per-class mango metrics will be noisy.
+#### 1.3 Observations and preprocessing
 
-#### 1.4 Pre-processing
-| Step | Details |
-|---|---|
-| Cleaning | Drop missing/corrupt files and exact duplicates (MD5 hash) |
-| Resize | 224 x 224 |
-| Normalisation | ImageNet mean (0.485, 0.456, 0.406) and std (0.229, 0.224, 0.225) |
-| Train augmentation (train only) | Random horizontal flip, rotation up to 15 degrees, colour jitter (0.2, 0.2) |
-| Validation / test | Resize and normalisation only, no augmentation |
-| Random seed | 42 (Python, NumPy) |
+The original paddy images are balanced at 400 per variety. The mango archive ranges from 74 to 1,286 images per variety. Inverse-frequency weights calculated on the training subset give rarer classes more influence. We report macro F1 so that each variety has equal weight.
 
-A PyTorch `ImgDS` dataset class is included in the notebook for loading the split files.
+The notebook reads both archives directly, decodes RGB images, corrects orientation and fits them to a 128 × 128 square with padding to preserve their shape. It excludes unreadable images, exact duplicates and conflicting labels. Only CNN training examples receive horizontal flips, rotations up to 15° and mild brightness and contrast changes. Fixed channel normalization applies to all CNN inputs. Python, NumPy and PyTorch use seed 42.
 
-#### 1.5 Train / validation / test split
-Stratified 70 / 15 / 15 split on **original images only** (`random_state=42`, `stratify=label`), done before any augmentation so no augmented copy of a test image can leak into training.
+#### 1.4 Data partitions
 
-| Dataset | Train (70%) | Validation (15%) | Test (15%) | Total |
-|---|---|---|---|---|
+| Dataset | Train | Validation | Test | Total |
+|---|---:|---:|---:|---:|
 | PaddyVarietyBD | 9,793 | 2,098 | 2,099 | 13,990 |
 | MangoImageBD | 3,990 | 855 | 856 | 5,701 |
 
-Split files: `splits/paddy_split.csv` and `splits/mango_split.csv` with columns `path, label, w, h, md5, split` (`split` is `train`, `val` or `test`).
+**Reproduction note.** The submitted run used the saved split files in the submission package. The public `splits/` files contain the same images and counts but different assignments. Point `PRIOR` to the submission's split folder to reproduce the reported partition. Keep that partition fixed for comparisons. A fresh stratified split is a new experiment. Exact file checks cannot rule out different photos of the same physical specimen.
 
-> **All team members must use these split files and must not re-split.** Tune on the validation set only. The test set is used **once**, at the end.
+### 2. Baseline models
 
-Load the splits in any notebook:
-```python
-!git clone https://github.com/f2024ai006-code/HAWI-s-Projects.git
-import pandas as pd
-paddy = pd.read_csv('/content/HAWI-s-Projects/splits/paddy_split.csv')
-mango = pd.read_csv('/content/HAWI-s-Projects/splits/mango_split.csv')
-train, val, test = [mango[mango.split == s] for s in ('train', 'val', 'test')]
-```
+- **Classical.** Compare standardized logistic regression and a 300-tree random forest on 113 colour and edge features. Random Forest won on validation macro F1 for both paddy (0.7557) and mango (0.9146).
+- **CNN.** Train three convolutional blocks from scratch with weighted cross-entropy, Adam at 0.001 and a batch size of 64. Over 25 epochs, validation macro F1 selected epoch 11 for paddy and epoch 20 for mango.
+- **Tracking.** TensorBoard records loss, accuracy and macro F1 for both splits. Each classical candidate contributes one point per fit and the CNN contributes one per epoch.
 
-### 2. Baseline Models
-Two baselines per dataset, as required by the Week 2 brief.
+### 3. Held-out baseline results
 
-| Baseline | Model | Framework | Status |
-|---|---|---|---|
-| 1 | Classical ML (Logistic Regression or Random Forest on simple features) | scikit-learn | In progress |
-| 2 | Small deep model (custom CNN, 2 to 3 conv layers; ResNet-18 from scratch) | PyTorch | In progress |
+| Model | Dataset | Accuracy | Precision | Recall | F1-score | Training time (s) |
+|---|---|---:|---:|---:|---:|---:|
+| Random Forest | Paddy | 0.7499 | 0.7528 | 0.7499 | 0.7470 | 23.05 |
+| Simple CNN | Paddy | 0.3645 | 0.4852 | 0.3645 | 0.3432 | 374.53 |
+| Random Forest | Mango | 0.9591 | 0.9353 | 0.9043 | 0.9162 | 6.55 |
+| Simple CNN | Mango | 0.8154 | 0.7041 | 0.7180 | 0.6743 | 156.06 |
 
-Training logs (loss and accuracy per epoch) are tracked in TensorBoard.
-
-### 3. Baseline Results
-Test set, used once. Numbers will be added when the baselines finish.
-
-| Model | Dataset | Accuracy | Precision | Recall | Macro-F1 | Training time |
-|---|---|---|---|---|---|---|
-| Baseline 1: classical ML | Paddy | TBD | TBD | TBD | TBD | TBD |
-| Baseline 1: classical ML | Mango | TBD | TBD | TBD | TBD | TBD |
-| Baseline 2: simple CNN | Paddy | TBD | TBD | TBD | TBD | TBD |
-| Baseline 2: simple CNN | Mango | TBD | TBD | TBD | TBD | TBD |
-
-Reference to beat (from [1]): 0.76 accuracy on PaddyVarietyBD and 0.85 on MangoImageBD.
-
----
+Precision, recall and F1 are macro averages. Time includes fitting and monitoring, excluding initial feature extraction and final testing. Random Forest correctly classified 1,574 of 2,099 paddy images and 821 of 856 mango images. The largest paddy CNN error involved 49 of 60 Binadhan10 images predicted as Binadhan14.
 
 ## Repository Structure
-```
-HAWI-s-Projects/
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── 01_eda_baseline.ipynb     # EDA, cleaning, pre-processing, splits
-├── figures/                  # EDA plots
-│   ├── class_distribution.png
-│   ├── paddy_samples.png
-│   ├── mango_samples.png
-│   └── image_sizes.png
-└── splits/                   # shared train/val/test split files
-    ├── paddy_split.csv
-    └── mango_split.csv
-```
+
+- `01_eda_baseline.ipynb` contains the Week 2 workflow.
+- `requirements.txt` records the main runtime dependencies and the plotting dependency used by the wider project.
+- `figures/` contains the team's original exploratory plots.
+- `splits/` contains the original team manifests. See the reproduction note above.
+- `DL_Project_SSS.ipynb` and `DL_Project_SSS.py` contain the wider semester project.
 
 ## How to Run
-1. **Get the data.** Download `Original.zip` (paddy) and `MangoOriginal.zip` (mango) from the Mendeley links above and upload both to a Google Drive folder named `DL_Project` (`My Drive/DL_Project`).
-2. **Open the notebook** in Google Colab with the Open in Colab badge at the top, then choose Runtime, Change runtime type, **GPU**.
-3. **Run all cells in order.** The first cell mounts Drive and unzips the data to `/content/paddy` and `/content/mango`. The split files use these paths, so keep them unchanged.
-4. **After a Colab reset**, re-run the first cell. The unzipped data is deleted when the session ends.
 
-Install dependencies locally with `pip install -r requirements.txt`.
+1. Obtain the two original archives from the dataset links above. Place `Original.zip` and `MangoOriginal.zip` in `MyDrive/DL_Project/`.
+2. Open `01_eda_baseline.ipynb` in Google Colab and select a GPU. Set `PRIOR` to the directory containing the intended `paddy_split.csv` and `mango_split.csv`. The default directory is `DL_Project/results/`. If a file is absent, the notebook creates a new stratified 70/15/15 partition for that crop.
+3. Run the notebook in order and authorize the Drive mount. Each full run writes to a new directory under `DL_Project/Week2_outputs/`. No package installation or dataset download occurs in the notebook.
+4. Use validation for model selection. Once the models are fixed, evaluate the test images once. The notebook saves predictions, per-class reports, four confusion matrices, learning curves and TensorBoard logs. Use the saved predictions to revisit the analysis without rerunning inference.
+5. In a local Jupyter environment, use `pip install -r requirements.txt` and put the two archives in the working directory. Use the command printed by the final cell to open TensorBoard.
 
 ## Evaluation Metrics
 Accuracy, **macro-F1 (primary, because of the mango imbalance)**, per-class precision and recall, and confusion matrices on held-out original images. Later weeks also report macro-F1 against label fraction (10%, 25%, 50%, 100%), parameter count, model size and CPU latency, with mean and standard deviation over three random seeds.
