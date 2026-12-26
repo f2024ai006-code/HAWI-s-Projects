@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 263" role="img" aria-label="Macro F1 test results" font-family="Arial,sans-serif">
+<rect width="880" height="263" fill="#f6f8f2"/><g fill="#143d32" font-size="21" font-weight="bold"><text x="24" y="36">Held-out macro F1</text><text x="197" y="78">Paddy</text><text x="540" y="78">Mango</text></g>
+<g font-size="17" fill="#143d32"><text x="24" y="119">Small CNN</text><rect x="197" y="102" width="82" height="20" fill="#98ada8"/><text x="289" y="119">0.3432</text><rect x="540" y="102" width="162" height="20" fill="#98ada8"/><text x="712" y="119">0.6743</text></g>
+<g font-size="17" fill="#143d32"><text x="24" y="162">Random forest</text><rect x="197" y="145" width="179" height="20" fill="#c98c34"/><text x="386" y="162">0.7470</text><rect x="540" y="145" width="220" height="20" fill="#c98c34"/><text x="770" y="162">0.9162</text></g>
+<g font-size="17" fill="#143d32"><text x="24" y="205">ResNet-18</text><rect x="197" y="188" width="219" height="20" fill="#18624e"/><text x="426" y="205">0.9119</text><rect x="540" y="188" width="232" height="20" fill="#18624e"/><text x="782" y="205">0.9685</text></g>
+<text x="24" y="245" font-size="15" fill="#3d5750">Identical 0 to 1 scale. Baselines use one fit. ResNet-18 uses three seeds.</text></svg>

@@ -1,0 +1,33 @@
+name: Publish HAWI v1.0
+on:
+  push:
+    branches: [week4-release]
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.event.head_commit.message == 'Publish HAWI v1.0 with model checks, demo and reproduction guide'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Retrieve the two verified model files
+        run: |
+          python -m pip install "gdown>=5.2,<7"
+          python app/get_models.py
+          cp app/models/paddy/week4.pt HAWI_paddy_v1.pt
+          cp app/models/mango/week4.pt HAWI_mango_v1.pt
+          sha256sum HAWI_*.pt > SHA256SUMS
+      - name: Publish the requested version once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          gh release create v1.0 HAWI_paddy_v1.pt HAWI_mango_v1.pt SHA256SUMS --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "HAWI v1.0 · Paddy and mango variety classification" --notes "Gradio CPU app, TorchScript models, checked labels and normalization, Grad-CAM and Docker. See README for setup. [Narrated demonstration](https://drive.google.com/file/d/1N_1eZWVwWWUfbSUNwTICjeZFpLXpFGuB/view?usp=drivesdk) · [Temporary Gradio app](https://52ad51d814309d3f8c.gradio.live)."
