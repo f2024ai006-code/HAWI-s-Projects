@@ -1,12 +1,2 @@
-numpy
-pandas
-matplotlib
-seaborn
-pillow
-scikit-learn
-torch
-torchvision
-tensorboard
-optuna
-python-docx
-reportlab
+-r app/requirements.txt
+

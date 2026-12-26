@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HAWI · Variety classifier</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#153c32;font:16px "Segoe UI",Arial,sans-serif}
+header{background:#123b33;color:#fff}header>div,main{width:min(1110px,92vw);margin:auto}header>div{height:64px;display:flex;align-items:center;gap:20px}header b{font-size:22px;letter-spacing:4px}header span{color:#bed9ca}header i{margin-left:auto;color:#def3b1;font-style:normal;font-size:14px}h1{font:normal 43px Georgia,serif;margin:28px 0 6px;letter-spacing:-1px}p{margin:0 0 20px;line-height:1.45;color:#4b655d}section{display:grid;grid-template-columns:46% 1fr;gap:24px}article{background:white;padding:24px 28px;border:1px solid #d7dfd7;border-radius:12px;min-width:0}button,label{cursor:pointer}button{border:none;border-radius:6px;font:600 16px "Segoe UI",Arial;padding:11px 16px;background:#eef2ed;color:#163c32}button:hover,label:hover{outline:2px solid #709e87}button[aria-pressed=true],button#go{background:#12604c;color:white}.pick{display:flex;align-items:center;gap:8px}.pick b{margin-right:auto}#drop{display:flex;align-items:center;justify-content:center;position:relative;flex-direction:column;gap:7px;width:100%;height:237px;border:1.5px dashed #8eaa9b;background:#f5f8f4;border-radius:8px;margin:17px 0 11px;overflow:hidden}#drop img{width:100%;height:100%;object-fit:contain}small{font-size:14px;color:#547166}#filename{height:24px;overflow:hidden;font-size:14px;margin-bottom:8px}#go{width:100%;font-size:17px}#go:disabled{opacity:.62;cursor:default}.eyebrow{font-size:13px;font-weight:700;letter-spacing:1.6px;color:#487363}h2{font:normal 34px Georgia;margin:10px 0 16px}#rank{min-height:167px}figure{display:flex;gap:18px;align-items:center;margin:10px 0 0;padding-top:16px;border-top:1px solid #dce2df}figure img{width:115px;height:115px;border-radius:4px}figure p{margin:6px 0 0;font-size:14px}.line{display:flex;justify-content:space-between;gap:10px;margin:7px 0}.bar{height:7px;background:#e7ede8;border-radius:4px;margin-bottom:13px}.bar div{height:100%;background:#518274;border-radius:4px}.bar:first-of-type div{background:#12604c}footer{display:flex;gap:16px;margin:17px 0;color:#476156;font-size:14px}footer b{white-space:nowrap}#empty{max-width:395px;font-size:17px;margin-top:32px}#plus{font-size:37px}#drop:focus-within{outline:2px solid #176}#file{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}#result[hidden],#photo[hidden],#hint[hidden]{display:none}#hint{text-align:center;line-height:1.7}
+@media(max-width:780px){section{grid-template-columns:1fr}header span{display:none}h1{font-size:34px}article{padding:18px}footer{display:block}#drop{height:200px}figure img{width:96px;height:96px}}
+</style></head>
+<body><header><div><b>HAWI</b><span>Crop variety classifier</span><i>● &nbsp; Local CPU &nbsp; / &nbsp; ResNet-18</i></div></header>
+<main><h1>Which variety is this?</h1><p>Choose the crop and upload a clear photograph of one grain or fruit against a plain background.</p>
+<section><article><div class="pick"><b>Crop</b><button id="paddy" aria-pressed="true">Paddy</button><button id="mango" aria-pressed="false">Mango</button></div>
+<label id="drop"><div id="hint"><span id="plus">＋</span><br><b>Choose a photograph</b><br><small>Drop a JPG, PNG or WebP here</small></div><img id="photo" alt="Selected crop" hidden><input id="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload photograph"></label>
+<div id="filename">Up to 10 MB and 16 megapixels</div><button id="go" disabled>Predict variety</button></article>
+<article aria-live="polite"><div class="eyebrow">MODEL PREDICTION</div><h2 id="label">Waiting for a photo</h2><div id="empty"><p>The three closest varieties and their confidence scores will appear here.</p><p>Orange shading on the heatmap shows which regions support the leading prediction.</p></div>
+<div id="result" hidden><div id="rank"></div><figure><img id="cam" alt="Class activation map"><figcaption><b>Grad-CAM</b><p>Orange marks areas that support the top label. Check whether they fall on the crop or its background.</p></figcaption></figure></div></article></section>
+<footer><b>Research use only</b><span>Photos stay on this computer. The model always chooses a known variety, even for unfamiliar inputs. Verify the result before acting.</span></footer></main>
+<script>
+const el=id=>document.getElementById(id);
+let crop='paddy',photo=null,url=null,version=0;
+function reset(){
+ version++;el('label').textContent=photo?'Ready to classify':'Waiting for a photo';el('result').hidden=true;el('empty').hidden=false;el('go').disabled=!photo;
+}
+for(let key of ['paddy','mango'])el(key).onclick=()=>{crop=key;for(let b of ['paddy','mango'])el(b).setAttribute('aria-pressed',String(crop===b));reset()};
+el('file').onchange=()=>{let f=el('file').files[0];if(!f)return; if(url)URL.revokeObjectURL(url);
+ photo=f;url=URL.createObjectURL(f);el('photo').src=url;el('photo').hidden=false;el('hint').hidden=true;el('filename').textContent=f.name+'   ·   Choose another photo to replace it';reset()};
+el('go').onclick=async()=>{
+ let rev=version;el('go').disabled=true;el('label').textContent='Classifying…';
+ try{
+ let response=await fetch('/predict?crop='+crop,{method:'POST',body:photo});
+ let r=await response.json();if(rev!==version)return;if(r.error)throw Error(r.error);
+ el('label').textContent=r.label;el('rank').replaceChildren();
+ for(let [name,p] of Object.entries(r.top)){
+ let row=document.createElement('div');row.className='line';let title=document.createElement('span');title.textContent=name;
+ let score=document.createElement('b');score.textContent=(100*p).toFixed(2)+'%';row.append(title,score);
+ let track=document.createElement('div');track.className='bar';let fill=document.createElement('div');fill.style.width=100*p+'%';track.append(fill);el('rank').append(row,track)}
+ el('cam').src='data:image/png;base64,'+r.cam;el('empty').hidden=true;el('result').hidden=false;
+ }catch(e){if(rev===version)el('label').textContent=e.message}finally{if(rev===version)el('go').disabled=false}
+};
+</script></body></html>

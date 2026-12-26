@@ -1,0 +1,7 @@
+numpy>=1.26,<3
+Pillow>=10.4,<14
+torch==2.14.1
+torchvision==0.29.1
+gradio==6.33.1
+gdown>=5.2,<7
+
