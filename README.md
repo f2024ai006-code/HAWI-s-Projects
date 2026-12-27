@@ -14,9 +14,11 @@ app_port: 7860
 
 Identify one of 35 paddy or 15 mango varieties from a single photograph and inspect a Grad-CAM overlay.
 
-[Live Gradio app](https://52ad51d814309d3f8c.gradio.live) · [Narrated demo](https://drive.google.com/file/d/1N_1eZWVwWWUfbSUNwTICjeZFpLXpFGuB/view?usp=drivesdk) · [v1.0 release](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0) · [Experiment details](EXPERIMENTS.md)
+## Live demo
 
-The Gradio share link depends on an active Colab runtime and expires. The video and local installation remain available independently. To renew the demo with the original project, use the final cell of the [deployment check](03_deployment_check.ipynb).
+[Open the current Gradio app](https://e263efaea8c5be314f.gradio.live) · [Narrated demo](https://drive.google.com/file/d/1N_1eZWVwWWUfbSUNwTICjeZFpLXpFGuB/view?usp=drivesdk) · [v1.0 release](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0) · [Experiment details](EXPERIMENTS.md)
+
+The latest check on 27 December returned Binadhan17 at 97.9% for a paddy image. The Gradio share link depends on an active Colab runtime and expires. The video and local installation remain available independently. To renew the demo with the original project, run all cells in the [deployment check](03_deployment_check.ipynb).
 
 ## Problem
 
