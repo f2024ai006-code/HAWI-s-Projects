@@ -1,0 +1,38 @@
+name: Export browser weights
+on:
+  push:
+    branches: [week4-release]
+    paths:
+      - web/export_browser.py
+      - .github/workflows/browser-models.yml
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check the release and export the same float32 tensors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install numpy pillow gdown
+          gh release download v1.0 --pattern 'HAWI_*.pt'
+          cp HAWI_mango_v1.pt app/models/mango/week4.pt
+          cp HAWI_paddy_v1.pt app/models/paddy/week4.pt
+          python app/get_models.py
+          python web/export_browser.py
+      - name: Publish only the two models and their metadata to a dedicated branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/browser-index"
+          git read-tree --empty
+          git add -f browser-models/{paddy,mango}.{bin,json}
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -m "Browser weights derived from the verified HAWI v1.0 exports")
+          git push origin "$commit:refs/heads/week4-browser-weights"
