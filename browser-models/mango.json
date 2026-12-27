@@ -1,0 +1,32 @@
+{
+  "labels": [
+    "Amrapali",
+    "Ashshina Classic",
+    "Ashshina Zhinuk",
+    "Banana Mango",
+    "Bari-11",
+    "Bari-4",
+    "Fazli Classic",
+    "Fazli Shurmai",
+    "Gourmoti",
+    "Harivanga",
+    "Himsagor",
+    "Katimon",
+    "Langra",
+    "Rupali",
+    "Shada"
+  ],
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "source": "bda4234d6f282370567d8dcc98f4d07d5f79d7421af96614c7e4bc0e4a83fbca",
+  "bytes": 44717628,
+  "sha256": "4db7ffe74eee459ff4917e25502011c4a00c291fbcad92220432e58bae6347f6"
+}
