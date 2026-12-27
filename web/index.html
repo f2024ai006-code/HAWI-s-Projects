@@ -34,7 +34,7 @@ function classify(crop,photo,rev) {
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);image.close();
     const pixels=ctx.getImageData(0,0,width,height).data;
-    if(!worker)worker=new Worker('inference.js');
+    if(!worker)worker=new Worker('inference.js?v=2');
     worker.onerror=()=>{worker.terminate();worker=null;reject(Error("Unable to load the classifier. Reload the page."))};
     worker.onmessage=({data})=>{
       if(rev!==version)return;

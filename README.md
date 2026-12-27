@@ -16,9 +16,11 @@ Identify one of 35 paddy or 15 mango varieties from a single photograph and insp
 
 ## Live demo
 
-[Open the current Gradio app](https://e263efaea8c5be314f.gradio.live) · [Narrated demo](https://drive.google.com/file/d/1N_1eZWVwWWUfbSUNwTICjeZFpLXpFGuB/view?usp=drivesdk) · [v1.0 release](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0) · [Experiment details](EXPERIMENTS.md)
+[Open HAWI on Hugging Face Spaces](https://huggingface.co/spaces/IBBI-chouhan/HAWI) · [Narrated demo](https://drive.google.com/file/d/1N_1eZWVwWWUfbSUNwTICjeZFpLXpFGuB/view?usp=drivesdk) · [v1.0 release](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0) · [Experiment details](EXPERIMENTS.md)
 
-The latest check on 27 December returned Binadhan17 at 97.9% for a paddy image. The Gradio share link depends on an active Colab runtime and expires. The video and local installation remain available independently. To renew the demo with the original project, run all cells in the [deployment check](03_deployment_check.ipynb).
+Choose **Paddy** or **Mango**, pick a clear picture and press **Predict variety**. The first prediction for each crop downloads about 43 MiB. The browser checks the model against its SHA-256 digest, then processes the photo on your device. [Open the standalone page](https://ibbi-chouhan-hawi.static.hf.space/index.html) on small screens. Use JPG, PNG or WebP, up to 10 MB and 16 megapixels.
+
+The live Space runs the same trained weights as the Python Gradio application with no dependency on Colab. The recorded demo shows the local Python interface. [Release v1.0](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0) preserves the original Python release and weights. Use this branch for the current web app and its tests.
 
 ## Problem
 
@@ -80,7 +82,13 @@ docker compose up --build
 
 **Offline option.** With weights in place and NumPy and Pillow installed, use `python app/local_cpu.py` instead of the Gradio command. This localhost-only interface reads the exact pinned tensor layout. It is specific to the two exported models. Both paths matched all twelve deployment checks.
 
-**Hosting.** Create a public Docker Space and copy the root README, Dockerfile, .dockerignore and app directory into it. The container fetches the two verified weights and serves on port 7860. After startup, test both crops from an independent device. Replace the temporary URL with the host URL.
+## Public deployment and verification
+
+The free [Hugging Face Space](https://huggingface.co/spaces/IBBI-chouhan/HAWI) uses the static SDK. Copy the three files `web/README.md`, `web/index.html` and `web/inference.js` into the root of a static Space to reproduce it. The repository root Docker configuration is for the separate Gradio app.
+
+The worker loads [fixed browser weights](https://github.com/f2024ai006-code/HAWI-s-Projects/tree/1be87cc1cf719833b886bcba8e0ede756efeb292/browser-models). After fetching the release models, run `python web/export_browser.py` from the project root to reproduce them. The exporter folds batch normalization into the convolutions and rearranges float32 values for browser inference. Both paths use RGB, aspect-preserving bilinear resize with black padding to 128 × 128 and ImageNet normalization. Very tall photographs are reduced vertically first for consistency with Pillow.
+
+On 12 held-out photographs the browser and local Python agreed on every top label, including both errors. Maximum absolute top-score difference was below 0.000002 on the probability scale. These cases check reproducibility only. To test live serving separately with synthetic inputs, install Chrome, Playwright for Python, Pillow and NumPy and run `python web/check_browser.py`. See [automated checks](https://github.com/f2024ai006-code/HAWI-s-Projects/actions/workflows/web-check.yml).
 
 ## Reproduce training
 
@@ -99,7 +107,7 @@ python 02_proposed_model.py --project DL_Project --week2 DL_Project/Week2_output
 
 ## Safety and limitations
 
-Use an image of one grain or fruit. Unsupported varieties, clutter or the wrong crop can produce confident mistakes. The public service sends photos to its host and may cache files. Strip identifiers and location data before uploading. Keep sensitive photos offline. This prototype cannot certify seed purity, set prices or replace expert checks.
+Use an image of one grain or fruit. Unsupported varieties, clutter or the wrong crop can produce confident mistakes. The static Space processes photographs on your device. An independently hosted Gradio server receives uploads and can cache them. Remove personal details before using that option. This prototype cannot certify seed purity, set prices or replace expert checks.
 
 ## Contributions
 
@@ -121,4 +129,5 @@ Use an image of one grain or fruit. Unsupported varieties, clutter or the wrong 
 [4] K. He, X. Zhang, S. Ren and J. Sun, “Deep residual learning for image recognition,” in Proc. CVPR, 2016, pp. 770–778.
 
 [5] R. R. Selvaraju et al., “Grad-CAM: Visual explanations from deep networks via gradient-based localization,” in Proc. ICCV, 2017, pp. 618–626.
+
 

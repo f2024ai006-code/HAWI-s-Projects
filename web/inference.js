@@ -99,7 +99,30 @@ function prepare(p,w,h){
   let W=Math.max(1,evenRound(128*w/Math.max(w,h))),H=Math.max(1,evenRound(128*h/Math.max(w,h)));
   let X=evenRound((128-W)/2),Y=evenRound((128-H)/2);
   const cols=axis(w,W),rows=axis(h,H);
-  let temp=new Uint8Array(h*W*3),rgb=new Uint8Array(128*128*3);
+  const rgb=new Uint8Array(128*128*3);
+  // Pillow reduces tall portraits vertically first. Intermediate 8-bit rounding
+  // makes these two orders distinguishable on detailed fruit surfaces.
+  if(h>2*w && h>H){
+    const temp=new Uint8Array(H*w*3);
+    for(let y=0;y<H;y++)for(let x=0;x<w;x++){
+      const [start,coef]=rows[y];
+      for(let c=0;c<3;c++){
+        let t=2097152;
+        for(let k=0;k<coef.length;k++)t+=coef[k]*p[((start+k)*w+x)*4+c];
+        temp[(y*w+x)*3+c]=Math.min(255,Math.floor(t/4194304));
+      }
+    }
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const [start,coef]=cols[x];
+      for(let c=0;c<3;c++){
+        let t=2097152;
+        for(let k=0;k<coef.length;k++)t+=coef[k]*temp[(y*w+start+k)*3+c];
+        rgb[((y+Y)*128+x+X)*3+c]=Math.min(255,Math.floor(t/4194304));
+      }
+    }
+    return rgb;
+  }
+  const temp=new Uint8Array(h*W*3);
   for(let y=0;y<h;y++)for(let x=0;x<W;x++){
     const [start,coef]=cols[x];
     for(let c=0;c<3;c++){let t=2097152;for(let k=0;k<coef.length;k++)t+=coef[k]*p[(y*w+start+k)*4+c];temp[(y*W+x)*3+c]=Math.min(255,Math.floor(t/4194304))}
