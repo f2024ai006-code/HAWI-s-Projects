@@ -1,0 +1,5 @@
+Dataset,Model,Accuracy,Precision,Recall,F1-score,Training time (s)
+Paddy,Baseline 1 · Random Forest,0.749881,0.752837,0.749944,0.746972,23.050272
+Paddy,Baseline 2 · Simple CNN,0.364459,0.485170,0.364455,0.343169,374.531980
+Mango,Baseline 1 · Random Forest,0.959112,0.935275,0.904270,0.916196,6.551397
+Mango,Baseline 2 · Simple CNN,0.815421,0.704139,0.718045,0.674261,156.061965

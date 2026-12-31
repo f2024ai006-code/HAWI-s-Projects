@@ -1,0 +1,6 @@
+Configuration,Transfer,Augment,Dropout,Tune body,Val F1,Delta (pp)
+Full,Yes,Yes,Yes,Yes,0.97171,0.0
+From scratch,No,Yes,Yes,Yes,0.88899,-8.272
+No augmentation,Yes,No,Yes,Yes,0.97552,0.381
+No dropout,Yes,Yes,No,Yes,0.98782,1.612
+Frozen features,Yes,Yes,Yes,No,0.67026,-30.145

@@ -1,227 +1,152 @@
-# Paddy & Mango Variety Classification (Deep Learning Semester Project)
-
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/f2024ai006-code/HAWI-s-Projects/blob/main/01_eda_baseline.ipynb)
-
-| | |
-|---|---|
-| **Course** | Deep Learning Lab (AI335L / CS455L) |
-| **Institute** | NASTP Institute of Information Technology |
-| **Section** | Fall 2024, BSAI |
-| **Instructor** | Muhammad Haseeb |
-| **Project** | Leakage-free classification of paddy and mango varieties, with label-efficiency analysis, Grad-CAM and a web demo |
-
 ---
-
-## Table of Contents
-1. [Problem Statement](#problem-statement)
-2. [Objectives](#objectives)
-3. [Datasets](#datasets)
-4. [Project Roadmap](#project-roadmap)
-5. [Week 2: Data, Pre-processing and Baseline Model](#week-2-data-pre-processing-and-baseline-model)
-6. [Repository Structure](#repository-structure)
-7. [How to Run](#how-to-run)
-8. [Evaluation Metrics](#evaluation-metrics)
-9. [Group Members](#group-members)
-10. [References](#references)
-
+title: HAWI Crop Varieties
+emoji: 🌾
+colorFrom: green
+colorTo: yellow
+sdk: docker
+app_port: 7860
 ---
+# HAWI · Paddy and mango variety classification
 
-## Problem Statement
-Identifying crop varieties from images supports sorting, grading and seed-purity checks, but variety datasets are small and many classes look alike. Tabassum et al. compared a custom CNN with ResNet-18 and VGG-16 on five Bangladeshi datasets and obtained at best 0.85 accuracy on MangoImageBD and 0.76 on PaddyVarietyBD [1]. Their pipeline merged original and augmented images before a random 80/20 split, so copies of one image can land in both training and validation sets, and their transfer models trained only a new classification layer for five epochs.
+![CPU](https://img.shields.io/badge/inference-CPU-15604b)
+![PyTorch](https://img.shields.io/badge/PyTorch-ResNet--18-176354)
+![Gradio](https://img.shields.io/badge/Gradio-local%20app-b36420)
 
-This project studies the two variety datasets in depth, using **leakage-free splits**, **full fine-tuning**, **label-fraction experiments** and **Grad-CAM**.
+HAWI identifies **35 paddy varieties** and **15 mango varieties** from single photographs. Across three training seeds, our fine-tuned ResNet-18 models achieved **91.19% macro F1 on paddy** and **96.85% on mango**. A Grad-CAM overlay shows which image regions contributed to the prediction.
 
-## Objectives
-1. Build leakage-free baselines, a custom CNN and a ResNet-18 trained from scratch, on PaddyVarietyBD (35 classes) and MangoImageBD (15 classes), with splits made on original images before any augmentation, and record accuracy and macro-F1 on a held-out test set.
-2. Improve on the best results reported in [1] (0.85 on mango, 0.76 on paddy) by fully fine-tuning pretrained backbones, targeting at least **0.90 macro-F1 on MangoImageBD** and **0.80 on PaddyVarietyBD**, and keep at least 90% of that macro-F1 when only 25% of the training labels are used.
-3. Deploy the final model as an interactive web application that returns the predicted variety, confidence score and Grad-CAM heatmap in under 3 seconds per image on a CPU.
+## Live demo
 
----
+[Open HAWI on Hugging Face Spaces](https://huggingface.co/spaces/IBBI-chouhan/HAWI) · [Narrated demo](https://drive.google.com/file/d/1N_1eZWVwWWUfbSUNwTICjeZFpLXpFGuB/view?usp=drivesdk) · [v1.0 release](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0) · [Experiment details](EXPERIMENTS.md)
 
-## Datasets
+Choose **Paddy** or **Mango**, pick a clear picture and press **Predict variety**. The first prediction for each crop downloads about 43 MiB. The browser checks the model against its SHA-256 digest, then processes the photo on your device. [Open the standalone page](https://ibbi-chouhan-hawi.static.hf.space/index.html) on small screens. Use JPG, PNG or WebP, up to 10 MB and 16 megapixels.
 
-| | PaddyVarietyBD [5] | MangoImageBD [6] |
+The live Space runs the same trained weights as the Python Gradio application with no dependency on Colab. The recorded demo shows the local Python interface. [Release v1.0](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0) preserves the original Python release and weights. Use the Space above for the current demo. The temporary Gradio link in the original release notes depended on a Colab session.
+
+## Four weeks of work
+
+| Week | Question | Project files |
 |---|---|---|
-| Source | [Mendeley Data](https://data.mendeley.com/datasets/tx277syzhm/1) | [Mendeley Data](https://data.mendeley.com/datasets/hp2cdckpdr/2) |
-| Original images | 14,000 | 5,703 |
-| Image size | 640 x 480 (JPG) | 504 x 1120 (JPEG) |
-| Classes | 35 varieties | 15 varieties |
-| Class balance | Balanced (400 per class) | Imbalanced (74 to 1,286 per class) |
-| Extra copies (not used for EDA or splitting) | 56,000 augmented | 5,703 background-processed, 17,109 augmented |
-| Files used | `Original.zip` (1.39 GB) | `MangoOriginal.zip` (136 MB) |
+| 1 · Proposal | Can we distinguish similar varieties and use fewer labels? | [Objectives and related work](EXPERIMENTS.md#objectives) |
+| 2 · Baselines | What changes after removing duplicate photos and separating the test set? | [Clean notebook](01_eda_baseline.ipynb) · [Executed notebook](01_eda_baseline%20%28week2%29.ipynb) · [Baseline scores](reference/test/baseline_results.csv) |
+| 3 · Experiments | How much do fine-tuning and augmentation help? | [Notebook](02_proposed_model.ipynb) · [Training script](02_proposed_model.py) · [All comparisons](EXPERIMENTS.md#week-3-experiments) |
+| 4 · Deployment | Can the browser and Python reproduce the saved predictions? | [Browser app](web/) · [Python app](app/) · [Deployment notebook](03_deployment_check.ipynb) |
 
-> The images are **not stored in this repo**. Download `Original.zip` and `MangoOriginal.zip` from the links above. Augmented copies are for the **training split only** and are never used for validation or testing.
+## Problem
 
-**PaddyVarietyBD classes (35):** Bd30, Bd33, Bd34, Bd49, Bd51, Bd52, Bd56, Bd57, BD70, Bd72, Bd75, Bd76, Bd79, Bd85, Bd87, Bd91, Bd93, Bd95, Binadhan07, Binadhan08, Binadhan10, Binadhan11, Binadhan12, Binadhan14, Binadhan16, Binadhan17, Binadhan19, Binadhan20, Binadhan21, Binadhan23, Binadhan24, Binadhan25, Binadhan26, Br22, Br23 (400 images each).
+Many varieties look alike, and a wrong label can affect an entire batch. We tested whether a model trained on original photographs can shortlist varieties for review, including when only a fraction of training labels is available.
 
-**MangoImageBD classes (15), original images per class:**
+## Data and terms
 
-| Class | Images | Class | Images |
-|---|---|---|---|
-| Ashshina Zhinuk | 1,286 | Fazli Classic | 171 |
-| Bari-11 | 1,244 | Shada | 163 |
-| Gourmoti | 630 | Amrapali | 135 |
-| Ashshina Classic | 571 | Langra | 120 |
-| Katimon | 424 | Himsagor | 106 |
-| Harivanga | 265 | Banana Mango | 83 |
-| Fazli Shurmai | 247 | Bari-4 | 74 |
-| Rupali | 184 | **Total** | **5,703** |
+| Collection | Original files | Clean files | Classes | Train / validation / test | Licence |
+|---|---:|---:|---:|---|---|
+| [PaddyVarietyBD v1](https://data.mendeley.com/datasets/tx277syzhm/1) | 14,000 | 13,990 | 35 | 9,793 / 2,098 / 2,099 | CC BY 4.0 |
+| [MangoImageBD v2](https://data.mendeley.com/datasets/hp2cdckpdr/2) | 5,703 | 5,701 | 15 | 3,990 / 855 / 856 | CC BY 4.0 |
 
----
+Use the original archives only. Split after removing exact duplicates, before augmentation. Photos in the demo come from M. Tahsin et al. and M. H. Ferdaus et al., respectively, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app resizes and overlays images. Dataset archives and private reports stay outside the repository.
 
-## Project Roadmap
+The team fine-tuned TorchVision ResNet-18 with ImageNet initialization. [TorchVision](https://github.com/pytorch/vision/blob/main/LICENSE) uses BSD-3-Clause for the software. [Pretrained weight terms](https://docs.pytorch.org/vision/stable/models.html) may differ. The team provides these checkpoints for academic evaluation without a separate commercial or open model licence. Review upstream terms before reuse.
 
-| Week | Work | Output | Status |
-|---|---|---|---|
-| 1 | Find a problem, read papers, write a proposal, create GitHub repo | Proposal + literature table + repo | Done (proposal accepted) |
-| 2 | Prepare data and build baseline models | Notebook + baseline results | In progress (EDA and pre-processing done) |
-| 3 | Build the improved model and run experiments | Results, graphs, saved model | Pending |
-| 4 | Deploy online, write final report, present | Live app + report + slides | Pending |
+## Method
 
----
+```mermaid
+flowchart LR
+    A["Crop and photo"] --> B["RGB, pad to 128 × 128, normalize"]
+    B --> C["Crop-specific ResNet-18"]
+    C --> D["Top three labels and scores"]
+    C --> E["Last feature map and Grad-CAM"]
+```
 
-## Week 2: Data, Pre-processing and Baseline Model
+Four validation trials per crop compared two backbones at two learning rates. Full fine-tuning used AdamW, 0.0003 learning rate, batch size 128, class weights and dropout 0.30. We selected paddy seed 2 and mango seed 1 on validation macro F1. See [training code](02_proposed_model.py) for the split integrity checks, seed runs and ablations.
 
-### 1. Exploratory Data Analysis and Pre-processing
-**Notebook:** [`01_eda_baseline.ipynb`](01_eda_baseline.ipynb) (Google Colab, GPU runtime, seed 42) | **Done by:** Abdul Wahab (F2024AI016)
+## Held-out results
 
-#### 1.1 Data quality (original images only)
+| Crop | Forest F1 | Small CNN F1 | ResNet-18 macro F1 | ResNet-18 accuracy |
+|---|---:|---:|---:|---:|
+| Paddy | 0.7470 | 0.3432 | 0.9119 ± 0.0058 | 0.9117 ± 0.0057 |
+| Mango | 0.9162 | 0.6743 | 0.9685 ± 0.0097 | 0.9821 ± 0.0029 |
 
-| Check | PaddyVarietyBD | MangoImageBD |
+![Macro F1 comparison for each crop](figures/week4-results.svg)
+
+Baselines are single fits. ResNet-18 scores show the mean and sample standard deviation over three seeds. With one quarter of the training labels, paddy retained 86.7% of its full-label validation F1 and mango retained 94.2%. Only mango reached the 90% target.
+
+**Verify the table without training.** Run `python check_results.py` from the repository root with Python 3.10 or later. It uses the standard library to recalculate accuracy, precision, recall and macro F1 from ten confusion matrices, check test counts and confirm which seed each app uses. See the [reference tables](reference/) for the split lists, tuning trials and ablations.
+
+The table reports averages. Each deployed model uses one seed selected by validation F1. On the held-out test set, paddy seed 2 classified **1,910 of 2,099** images correctly and mango seed 1 classified **841 of 856** correctly.
+
+## Run the application
+
+Use Python 3.13. From the project root in a fresh virtual environment, run the following commands. On Linux the first line installs CPU builds.
+
+```sh
+python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
+python app/get_models.py
+python app/test_inference.py
+python app/app.py
+```
+
+Open http://127.0.0.1:7860 and choose Paddy or Mango. Upload a clear photograph and press **Predict variety**. The first request loads that crop’s model. The download script checks SHA-256 before installation. For manual installation, download [HAWI_paddy_v1.pt](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/download/v1.0/HAWI_paddy_v1.pt) and [HAWI_mango_v1.pt](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/download/v1.0/HAWI_mango_v1.pt). Rename each file to `week4.pt` and put it in `app/models/paddy/` or `app/models/mango/` beside its matching `inference.json`. Run `python app/get_models.py` to check both copies.
+
+**Docker** runs the same Gradio app with one command from the repository root.
+
+```sh
+docker compose up --build
+```
+
+**Offline option.** With weights in place and NumPy and Pillow installed, use `python app/local_cpu.py` instead of the Gradio command. This localhost-only interface reads the exact pinned tensor layout. It is specific to the two exported models. Both paths matched all twelve deployment checks.
+
+## Public deployment and verification
+
+The free [Hugging Face Space](https://huggingface.co/spaces/IBBI-chouhan/HAWI) uses the static SDK. Copy the three files `web/README.md`, `web/index.html` and `web/inference.js` into the root of a static Space to reproduce it. The repository root Docker configuration is for the separate Gradio app.
+
+The worker loads [fixed browser weights](https://github.com/f2024ai006-code/HAWI-s-Projects/tree/1be87cc1cf719833b886bcba8e0ede756efeb292/browser-models). After fetching the release models, run `python web/export_browser.py` from the project root to reproduce them. The exporter folds batch normalization into the convolutions and rearranges float32 values for browser inference. Both paths use RGB, aspect-preserving bilinear resize with black padding to 128 × 128 and ImageNet normalization. Very tall photographs are reduced vertically first for consistency with Pillow.
+
+On 12 held-out photographs the browser and local Python agreed on every top label, including both errors. Maximum absolute top-score difference was below 0.000002 on the probability scale. These cases check reproducibility only. To test live serving separately with synthetic inputs, install Chrome, Playwright for Python, Pillow and NumPy and run `python web/check_browser.py`. See [automated checks](https://github.com/f2024ai006-code/HAWI-s-Projects/actions/workflows/web-check.yml).
+
+## Reproduce training
+
+For an offline check of file identities, class coverage, label budgets and scoring, run these commands from the repository root. They require only NumPy, pandas and Pillow.
+
+```sh
+python -m pip install numpy pandas pillow
+python test_week3.py
+python 02_proposed_model.py --week2 reference --audit
+```
+
+For training, place `Original.zip` and `MangoOriginal.zip` from the dataset authors in a local `DL_Project/` directory. Keep the original archive paths intact. Use a separate environment with a compatible build of PyTorch and TorchVision. Training downloads ImageNet weights on first use and writes a new run in `DL_Project/Week3_outputs/`.
+
+```sh
+python -m pip install -r requirements-training.txt
+python 02_proposed_model.py --project DL_Project --week2 reference
+```
+
+- [Week 2 setup](EXPERIMENTS.md#how-to-run) covers the baseline notebooks, environment and archive layout. Both notebooks contain the same source cells.
+- Use [reference/splits](reference/splits/) for the reported runs. The [earlier splits](splits/) have the same totals but different assignments. The training script rejects them.
+- [Week 4 checks](03_deployment_check.ipynb) use a completed training run and original archives in Drive. Set `ROOT` to the new run folder. Public sharing is off by default.
+
+## Safety and limitations
+
+Use an image of one grain or fruit. Unsupported varieties, clutter or the wrong crop can produce confident mistakes. The static Space processes photographs on your device. An independently hosted Gradio server receives uploads and can cache them. Remove personal details before using that option. This prototype cannot certify seed purity, set prices or replace expert checks.
+
+## Contributions
+
+| Student | Roll number | Work |
 |---|---|---|
-| Images loaded | 14,000 | 5,703 |
-| Classes | 35 | 15 |
-| Missing / corrupt files | 0 | 0 |
-| Exact duplicates (MD5 hash) | 10 | 2 |
-| Images after cleaning | **13,990** | **5,701** |
-| Image size | 640 x 480 (all images) | 504 x 1120 (all images) |
-| Imbalance ratio (max / min) | 1.0 | 17.4 (1,286 / 74) |
-
-#### 1.2 EDA plots (`figures/`)
-
-| Plot | File |
-|---|---|
-| Class distribution (both datasets) | `figures/class_distribution.png` |
-| 8 labelled paddy samples | `figures/paddy_samples.png` |
-| 8 labelled mango samples | `figures/mango_samples.png` |
-| Image width vs height | `figures/image_sizes.png` |
-
-![Class distribution](figures/class_distribution.png)
-![Paddy samples](figures/paddy_samples.png)
-![Mango samples](figures/mango_samples.png)
-![Image sizes](figures/image_sizes.png)
-
-#### 1.3 Key observations
-- **Paddy is perfectly balanced** (400 images x 35 classes), so accuracy is a fair metric for paddy.
-- **Mango is strongly imbalanced.** Ashshina Zhinuk (1,286) and Bari-11 (1,244) dominate, while Bari-4 has only 74 images (ratio 17.4). Mango must be evaluated with **macro-F1** and trained with **class weights** (or oversampling).
-- **Different image shapes.** Mango images are tall (504 x 1120) and paddy images are 640 x 480, so all images are resized to 224 x 224 before training.
-- **Data quality is good.** No missing or corrupt files. Exact duplicates (10 paddy, 2 mango) were removed before splitting, so the same image cannot appear in two sets.
-- **Small test classes for mango.** The smallest test classes are Bari-4 (11 images), Banana Mango (12) and Himsagor (16), so per-class mango metrics will be noisy.
-
-#### 1.4 Pre-processing
-| Step | Details |
-|---|---|
-| Cleaning | Drop missing/corrupt files and exact duplicates (MD5 hash) |
-| Resize | 224 x 224 |
-| Normalisation | ImageNet mean (0.485, 0.456, 0.406) and std (0.229, 0.224, 0.225) |
-| Train augmentation (train only) | Random horizontal flip, rotation up to 15 degrees, colour jitter (0.2, 0.2) |
-| Validation / test | Resize and normalisation only, no augmentation |
-| Random seed | 42 (Python, NumPy) |
-
-A PyTorch `ImgDS` dataset class is included in the notebook for loading the split files.
-
-#### 1.5 Train / validation / test split
-Stratified 70 / 15 / 15 split on **original images only** (`random_state=42`, `stratify=label`), done before any augmentation so no augmented copy of a test image can leak into training.
-
-| Dataset | Train (70%) | Validation (15%) | Test (15%) | Total |
-|---|---|---|---|---|
-| PaddyVarietyBD | 9,793 | 2,098 | 2,099 | 13,990 |
-| MangoImageBD | 3,990 | 855 | 856 | 5,701 |
-
-Split files: `splits/paddy_split.csv` and `splits/mango_split.csv` with columns `path, label, w, h, md5, split` (`split` is `train`, `val` or `test`).
-
-> **All team members must use these split files and must not re-split.** Tune on the validation set only. The test set is used **once**, at the end.
-
-Load the splits in any notebook:
-```python
-!git clone https://github.com/f2024ai006-code/HAWI-s-Projects.git
-import pandas as pd
-paddy = pd.read_csv('/content/HAWI-s-Projects/splits/paddy_split.csv')
-mango = pd.read_csv('/content/HAWI-s-Projects/splits/mango_split.csv')
-train, val, test = [mango[mango.split == s] for s in ('train', 'val', 'test')]
-```
-
-### 2. Baseline Models
-Two baselines per dataset, as required by the Week 2 brief.
-
-| Baseline | Model | Framework | Status |
-|---|---|---|---|
-| 1 | Classical ML (Logistic Regression or Random Forest on simple features) | scikit-learn | In progress |
-| 2 | Small deep model (custom CNN, 2 to 3 conv layers; ResNet-18 from scratch) | PyTorch | In progress |
-
-Training logs (loss and accuracy per epoch) are tracked in TensorBoard.
-
-### 3. Baseline Results
-Test set, used once. Numbers will be added when the baselines finish.
-
-| Model | Dataset | Accuracy | Precision | Recall | Macro-F1 | Training time |
-|---|---|---|---|---|---|---|
-| Baseline 1: classical ML | Paddy | TBD | TBD | TBD | TBD | TBD |
-| Baseline 1: classical ML | Mango | TBD | TBD | TBD | TBD | TBD |
-| Baseline 2: simple CNN | Paddy | TBD | TBD | TBD | TBD | TBD |
-| Baseline 2: simple CNN | Mango | TBD | TBD | TBD | TBD | TBD |
-
-Reference to beat (from [1]): 0.76 accuracy on PaddyVarietyBD and 0.85 on MangoImageBD.
-
----
-
-## Repository Structure
-```
-HAWI-s-Projects/
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── 01_eda_baseline.ipynb     # EDA, cleaning, pre-processing, splits
-├── figures/                  # EDA plots
-│   ├── class_distribution.png
-│   ├── paddy_samples.png
-│   ├── mango_samples.png
-│   └── image_sizes.png
-└── splits/                   # shared train/val/test split files
-    ├── paddy_split.csv
-    └── mango_split.csv
-```
-
-## How to Run
-1. **Get the data.** Download `Original.zip` (paddy) and `MangoOriginal.zip` (mango) from the Mendeley links above and upload both to a Google Drive folder named `DL_Project` (`My Drive/DL_Project`).
-2. **Open the notebook** in Google Colab with the Open in Colab badge at the top, then choose Runtime, Change runtime type, **GPU**.
-3. **Run all cells in order.** The first cell mounts Drive and unzips the data to `/content/paddy` and `/content/mango`. The split files use these paths, so keep them unchanged.
-4. **After a Colab reset**, re-run the first cell. The unzipped data is deleted when the session ends.
-
-Install dependencies locally with `pip install -r requirements.txt`.
-
-## Evaluation Metrics
-Accuracy, **macro-F1 (primary, because of the mango imbalance)**, per-class precision and recall, and confusion matrices on held-out original images. Later weeks also report macro-F1 against label fraction (10%, 25%, 50%, 100%), parameter count, model size and CPU latency, with mean and standard deviation over three random seeds.
-
----
-
-## Group Members
-
-| Name | Registration ID |
-|---|---|
-| Muhammad Ibrahim Naveed | F2024AI006 |
-| M. Aliyan | F2024AI043 |
-| Abdul Wahab | F2024AI016 |
-| Hussain Afroz Khan | F2024AI035 |
+| Muhammad Ibrahim Naveed | F2024AI006 | Group leader, notebook integration and project documentation |
+| M. Aliyan | F2024AI043 | Experiment scripts and fixes |
+| Abdul Wahab | F2024AI016 | Data cleaning, exploratory analysis, plots and requirements |
+| Hussain Afroz Khan | F2024AI035 | Dataset preparation and classical baseline |
 
 ## References
-1. A. Tabassum, T. M. Tuba and N. Naznin, "Training a custom CNN on five heterogeneous image datasets," arXiv:2601.04727, 2026.
-2. A. Suny, M. S. U. Islam and M. I. Hossain, "Reliable deep learning for small-scale classifications: Experiments on real-world image datasets from Bangladesh," arXiv:2601.11911, 2026.
-3. J. G. A. Barbedo, "Impact of dataset size and variety on the effectiveness of deep learning and transfer learning for plant disease classification," Comput. Electron. Agric., vol. 153, pp. 46-53, 2018.
-4. A. Upadhyay et al., "Deep learning and computer vision in plant disease detection: A comprehensive review," Artif. Intell. Rev., vol. 58, no. 3, Art. 92, 2025.
-5. M. Tahsin et al., "PaddyVarietyBD: Classifying paddy variations of Bangladesh with a novel image dataset," Data Brief, vol. 60, Art. 111514, 2025.
-6. M. H. Ferdaus et al., "MangoImageBD: An extensive mango image dataset for identification and classification of various mango varieties in Bangladesh," Data Brief, vol. 62, Art. 111908, 2025.
-7. K. He, X. Zhang, S. Ren and J. Sun, "Deep residual learning for image recognition," CVPR, 2016.
-8. A. Howard et al., "Searching for MobileNetV3," ICCV, 2019.
-9. X. Bouthillier et al., "Accounting for variance in machine learning benchmarks," MLSys, vol. 3, 2021.
-10. R. R. Selvaraju et al., "Grad-CAM: Visual explanations from deep networks via gradient-based localization," ICCV, 2017.
+
+[1] A. Tabassum, T. M. Tuba and N. Naznin, “Training a custom CNN on five heterogeneous image datasets,” arXiv:2601.04727, 2026.
+
+[2] M. Tahsin et al., “PaddyVarietyBD,” Data in Brief, vol. 60, Art. 111514, 2025.
+
+[3] M. H. Ferdaus et al., “MangoImageBD,” Data in Brief, vol. 62, Art. 111908, 2025.
+
+[4] K. He, X. Zhang, S. Ren and J. Sun, “Deep residual learning for image recognition,” in Proc. CVPR, 2016, pp. 770–778.
+
+[5] R. R. Selvaraju et al., “Grad-CAM: Visual explanations from deep networks via gradient-based localization,” in Proc. ICCV, 2017, pp. 618–626.
+
+

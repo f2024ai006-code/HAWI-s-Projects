@@ -1,9 +1,2 @@
-numpy
-pandas
-matplotlib
-seaborn
-pillow
-scikit-learn
-torch
-torchvision
-tensorboard
+-r app/requirements.txt
+

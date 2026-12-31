@@ -1,0 +1,37 @@
+{
+  "labels": [
+    "Amrapali",
+    "Ashshina Classic",
+    "Ashshina Zhinuk",
+    "Banana Mango",
+    "Bari-11",
+    "Bari-4",
+    "Fazli Classic",
+    "Fazli Shurmai",
+    "Gourmoti",
+    "Harivanga",
+    "Himsagor",
+    "Katimon",
+    "Langra",
+    "Rupali",
+    "Shada"
+  ],
+  "input": "BCHW RGB float32, EXIF transpose, bilinear black pad, /255",
+  "size": 128,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "seed_folder": "seed_1",
+  "format": "TorchScript",
+  "cpu_ms": 21.070295500067004,
+  "bytes": 44933901,
+  "sha256": "bda4234d6f282370567d8dcc98f4d07d5f79d7421af96614c7e4bc0e4a83fbca",
+  "verified_examples": 2
+}
