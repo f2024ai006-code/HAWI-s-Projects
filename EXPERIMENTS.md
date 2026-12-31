@@ -12,6 +12,8 @@
 
 ---
 
+[Current demo and deployment guide](README.md#live-demo) · [Verify the scores](check_results.py) · [Reference files](reference/)
+
 ## Table of Contents
 1. [Problem Statement](#problem-statement)
 2. [Objectives](#objectives)
@@ -77,14 +79,14 @@ This project studies the two variety datasets in depth, using **splits checked f
 | 1 | Find a problem, read papers, write a proposal, create GitHub repo | Proposal + literature table + repo | Done (proposal accepted) |
 | 2 | Prepare data and build baseline models | Notebook + baseline results | Completed |
 | 3 | Build the improved model and run experiments | Results, graphs, saved model | Completed |
-| 4 | Deploy online, write final report, present | Live app + report + slides | Pending |
+| 4 | Deploy and prepare the presentation | [Live app](https://huggingface.co/spaces/IBBI-chouhan/HAWI), [v1.0](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0), report and slides | Deployed, presentation prepared |
 
 ---
 
 ## Week 2: Data, Pre-processing and Baseline Model
 
 ### 1. Exploratory Data Analysis and Pre-processing
-**Notebook:** [`01_eda_baseline (week2).ipynb`](01_eda_baseline%20(week2).ipynb) (Google Colab, GPU runtime, seed 42) | **Done by:** Abdul Wahab (F2024AI016)
+**Notebook:** [`01_eda_baseline (week2).ipynb`](01_eda_baseline%20%28week2%29.ipynb) (Google Colab, GPU runtime, seed 42) | **Done by:** Abdul Wahab (F2024AI016)
 
 #### 1.1 Data quality (original images only)
 
@@ -113,7 +115,7 @@ This project studies the two variety datasets in depth, using **splits checked f
 ![Image sizes](figures/image_sizes.png)
 
 #### 1.3 Key observations
-- **Paddy is perfectly balanced** (400 images x 35 classes), so accuracy is a fair metric for paddy.
+- **The original paddy collection is balanced** at 400 images per variety. After deduplication the counts vary slightly.
 - **Mango is strongly imbalanced.** Ashshina Zhinuk (1,286) and Bari-11 (1,244) dominate, while Bari-4 has only 74 images (ratio 17.4). Mango must be evaluated with **macro-F1** and trained with **class weights** (or oversampling).
 - **Different image shapes.** Mango images are tall (504 x 1120) and paddy images are 640 x 480, so all images are resized to 128 x 128 with aspect ratio preserved and black padding before training.
 - **Data quality is good.** No missing or corrupt files. Exact duplicates (10 paddy, 2 mango) were removed before splitting, so the same image cannot appear in two sets.
@@ -139,7 +141,7 @@ Stratified 70 / 15 / 15 split on **original images only** (`random_state=42`, `s
 | PaddyVarietyBD | 9,793 | 2,098 | 2,099 | 13,990 |
 | MangoImageBD | 3,990 | 855 | 856 | 5,701 |
 
-The matched runs use **Week2_outputs/run_20261225_120141_523867** in the private course project. The older public split files have matching totals but different image assignments. The new code checks the exact split and baseline score files before it starts.
+[The reference files](reference/) match the Week 2 experiment run `run_20261225_120141_523867`. The original `splits/` directory differs on 6,509 paddy and 2,670 mango assignments. The training script checks both split files and the baseline table against the recorded hashes before it starts.
 
 ### 2. Baselines
 
@@ -296,44 +298,42 @@ Both backbones were screened with the same optimiser settings. Trial 2 selected 
 
 The paper by Tabassum et al. [1] uses a different partition protocol. Its reported accuracies provide context. We calculated all improvements against our own matched test results. Three seeds measure training variation on one split. New specimens, cameras and lighting conditions still require testing.
 
-Grad-CAM examples include five errors and five correct predictions per crop. Broad responses sometimes extended into the black border. A useful control is to vary padding colour while keeping each object unchanged. The figures, individual image records, TensorBoard events, reports and checkpoints remain in the private course folder.
+Grad-CAM examples include five errors and five correct predictions per crop. Broad responses sometimes extended into the black border. A useful control is to vary padding colour while keeping each object unchanged. The repository includes aggregate scores and confusion matrices. Individual predictions, Grad-CAM examples, TensorBoard logs, private reports and intermediate checkpoints stay in the course folder.
 
 ---
 
 ## Repository Structure
-```
-HAWI-s-Projects/
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── 01_eda_baseline (week2).ipynb     # EDA, cleaning, pre-processing, splits
-├── 02_proposed_model.ipynb    # Week 3 training and analysis
-├── 02_proposed_model.py       # equivalent Python program
-├── test_week3.py              # offline checks
-├── figures/                  # EDA plots
-│   ├── class_distribution.png
-│   ├── paddy_samples.png
-│   ├── mango_samples.png
-│   └── image_sizes.png
-└── splits/                   # earlier partitions with different assignments
-    ├── paddy_split.csv
-    └── mango_split.csv
-```
+
+| Path | Purpose |
+|---|---|
+| [01_eda_baseline.ipynb](01_eda_baseline.ipynb) | Baseline source for Colab or Jupyter |
+| [01_eda_baseline (week2).ipynb](01_eda_baseline%20%28week2%29.ipynb) | Same cells with saved output |
+| [02_proposed_model.py](02_proposed_model.py) and [notebook](02_proposed_model.ipynb) | Model selection, test evaluation, ablations, label budgets and Grad-CAM |
+| [03_deployment_check.ipynb](03_deployment_check.ipynb) | Reload exported models and compare saved predictions |
+| [reference/](reference/) | Matched split lists, baseline counts and aggregate experiment results |
+| [app/](app/) and [web/](web/) | Python and static browser deployments |
+| [figures/](figures/) | Data exploration and performance plots |
+| [splits/](splits/) and [DL_Project_SSS.py](DL_Project_SSS.py) | Earlier work, retained for comparison |
 
 ## How to Run
 
-1. Place the two original archives under DL_Project. Use the matching Week 2 run directory given above with splits/paddy_split.csv, splits/mango_split.csv and test/baseline_results.csv. The class mappings, hashes, partition counts and label subsets are verified automatically.
-2. In Colab, use My Drive/DL_Project and a GPU runtime. Run [02_proposed_model.ipynb](02_proposed_model.ipynb) in order. The setup mounts Drive and installs missing helper packages in the runtime. Torchvision downloads pretrained weights on first use.
-3. For the Python version, install a compatible torch and torchvision pair and use the commands below. The offline tests require only numpy, pandas and Pillow.
+**Week 2.** For a local notebook, install [the recorded packages](requirements-week2.txt) in a separate environment with a Jupyter kernel. Put `Original.zip` and `MangoOriginal.zip` in the notebook working directory. In Colab use `MyDrive/DL_Project/`. In the setup cell, set `PRIOR` to the folder containing both [reference split lists](reference/splits/), for example `PROJECT / "reference" / "splits"` after copying that folder. Verify the split summary says `saved` for both crops. Each run writes a new timestamped folder.
 
-~~~bash
-python -m pip install -r requirements.txt
+**Week 3.** The recorded baseline table includes timings, so a new run will have a different checksum. Keep the reference tables intact for the matched comparison. From the repository root, use a separate training environment and place the two archives in `DL_Project/`.
+
+```sh
+python check_results.py
+python -m pip install -r requirements-training.txt
 python test_week3.py
-python 02_proposed_model.py --project /path/to/DL_Project --audit
-python 02_proposed_model.py --project /path/to/DL_Project
-~~~
+python 02_proposed_model.py --project DL_Project --week2 reference --audit
+python 02_proposed_model.py --project DL_Project --week2 reference
+```
 
-Each new run writes to a fresh Week3_outputs/run_* folder. To resume after a disconnection, add --resume followed by the original full run path, keeping the same software, accelerator and settings. Each crop folder contains a TorchScript export and its inference.json label map and preprocessing instructions.
+The audit works without the image archives. Full training writes a fresh `Week3_outputs/run_*` folder. To resume with the same hardware and software, add `--resume` followed by the original run directory. Each crop folder includes a TorchScript export and its label map.
+
+In Colab, copy the **contents** of [reference/](reference/) into `MyDrive/DL_Project/Week2_outputs/run_20261225_120141_523867/` if that run is absent. Preserve existing runs. Use a GPU runtime and run [the notebook](02_proposed_model.ipynb) in order. Setup mounts Drive, installs missing helpers and downloads pretrained weights on first use.
+
+**Week 4.** See the [application setup](README.md#run-the-application) for Gradio, local CPU and Docker instructions. Browser inference uses the [public Space](https://huggingface.co/spaces/IBBI-chouhan/HAWI).
 
 The measured run used a Tesla T4, Python 3.13.18, torch 2.14.1+cu130, torchvision 0.29.1+cu130, Optuna 5.1.0, TensorBoard 2.22.0, NumPy 2.4.6, pandas 2.2.3 and Pillow 13.0.0. Repeated runs can vary with hardware and library versions.
 

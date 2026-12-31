@@ -1,31 +1,48 @@
-"""Retrieve only the public model copies. Validate before writing anything."""
-from pathlib import Path
+"""Install verified GitHub release weights, with the original Drive mirrors as fallback."""
 from hashlib import sha256
-from tempfile import TemporaryDirectory
 import json
-import gdown
+from pathlib import Path
+from shutil import copyfileobj
+from tempfile import TemporaryDirectory
+from urllib.request import urlopen
 
-IDS = {"paddy":"1Jypfhkbq5i_729kqbfv3yXUX29PMudsD", "mango":"19bQt4C0o-6G3B7ZgxoMk4DBGHycE3j65"}
 ROOT = Path(__file__).resolve().parent / "models"
+RELEASE = "https://github.com/f2024ai006-code/HAWI-s-Projects/releases/download/v1.0"
+IDS = {"paddy": "1Jypfhkbq5i_729kqbfv3yXUX29PMudsD", "mango": "19bQt4C0o-6G3B7ZgxoMk4DBGHycE3j65"}
+
+
+def download(crop, target):
+    url = f"{RELEASE}/HAWI_{crop}_v1.pt"
+    try:
+        with urlopen(url, timeout=60) as source, target.open("wb") as out:
+            copyfileobj(source, out)
+    except OSError as exc:
+        import gdown
+        print(f"Could not retrieve {crop} from GitHub ({exc}). Trying the Drive mirror.")
+        gdown.download(id=IDS[crop], output=str(target), quiet=False)
+
+
+def verified(path, info):
+    return (path.is_file() and path.stat().st_size == info["bytes"]
+            and sha256(path.read_bytes()).hexdigest() == info["sha256"])
 
 
 def prepare():
-    for crop, drive_id in IDS.items():
+    for crop in IDS:
         path = ROOT / crop / "week4.pt"
-        expected = json.loads(path.with_name("inference.json").read_text())["sha256"]
+        info = json.loads(path.with_name("inference.json").read_text(encoding="utf-8"))
         if path.exists():
-            if sha256(path.read_bytes()).hexdigest() != expected:
-                raise RuntimeError(f"Unexpected local weights at {path}. Back them up and remove before retrying.")
+            if not verified(path, info):
+                raise RuntimeError(f"Unexpected local weights at {path}. Back them up before retrying.")
         else:
             with TemporaryDirectory(dir=path.parent) as temp:
-                target = Path(temp)/"download.pt"
-                gdown.download(id=drive_id, output=str(target), quiet=False)
-                if not target.is_file() or sha256(target.read_bytes()).hexdigest() != expected:
-                    raise RuntimeError("Unverified download. Use the links in README and check the file.")
+                target = Path(temp) / "download.pt"
+                download(crop, target)
+                if not verified(target, info):
+                    raise RuntimeError(f"Unverified {crop} download. See README for manual installation.")
                 target.rename(path)
-        print("Verified", crop, expected)
+        print("Verified", crop, info["sha256"])
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     prepare()
-

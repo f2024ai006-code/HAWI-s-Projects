@@ -6,13 +6,13 @@ colorTo: yellow
 sdk: docker
 app_port: 7860
 ---
-# Paddy and mango variety classification
+# HAWI · Paddy and mango variety classification
 
 ![CPU](https://img.shields.io/badge/inference-CPU-15604b)
 ![PyTorch](https://img.shields.io/badge/PyTorch-ResNet--18-176354)
-![Gradio](https://img.shields.io/badge/Gradio-web%20app-b36420)
+![Gradio](https://img.shields.io/badge/Gradio-local%20app-b36420)
 
-Identify one of 35 paddy or 15 mango varieties from a single photograph and inspect a Grad-CAM overlay.
+HAWI identifies **35 paddy varieties** and **15 mango varieties** from single photographs. Across three training seeds, our fine-tuned ResNet-18 models achieved **91.19% macro F1 on paddy** and **96.85% on mango**. A Grad-CAM overlay shows which image regions contributed to the prediction.
 
 ## Live demo
 
@@ -20,7 +20,16 @@ Identify one of 35 paddy or 15 mango varieties from a single photograph and insp
 
 Choose **Paddy** or **Mango**, pick a clear picture and press **Predict variety**. The first prediction for each crop downloads about 43 MiB. The browser checks the model against its SHA-256 digest, then processes the photo on your device. [Open the standalone page](https://ibbi-chouhan-hawi.static.hf.space/index.html) on small screens. Use JPG, PNG or WebP, up to 10 MB and 16 megapixels.
 
-The live Space runs the same trained weights as the Python Gradio application with no dependency on Colab. The recorded demo shows the local Python interface. [Release v1.0](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0) preserves the original Python release and weights. Use this branch for the current web app and its tests.
+The live Space runs the same trained weights as the Python Gradio application with no dependency on Colab. The recorded demo shows the local Python interface. [Release v1.0](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/tag/v1.0) preserves the original Python release and weights. Use the Space above for the current demo. The temporary Gradio link in the original release notes depended on a Colab session.
+
+## Four weeks of work
+
+| Week | Question | Project files |
+|---|---|---|
+| 1 · Proposal | Can we distinguish similar varieties and use fewer labels? | [Objectives and related work](EXPERIMENTS.md#objectives) |
+| 2 · Baselines | What changes after removing duplicate photos and separating the test set? | [Clean notebook](01_eda_baseline.ipynb) · [Executed notebook](01_eda_baseline%20%28week2%29.ipynb) · [Baseline scores](reference/test/baseline_results.csv) |
+| 3 · Experiments | How much do fine-tuning and augmentation help? | [Notebook](02_proposed_model.ipynb) · [Training script](02_proposed_model.py) · [All comparisons](EXPERIMENTS.md#week-3-experiments) |
+| 4 · Deployment | Can the browser and Python reproduce the saved predictions? | [Browser app](web/) · [Python app](app/) · [Deployment notebook](03_deployment_check.ipynb) |
 
 ## Problem
 
@@ -58,7 +67,11 @@ Four validation trials per crop compared two backbones at two learning rates. Fu
 
 ![Macro F1 comparison for each crop](figures/week4-results.svg)
 
-Baselines are single fits. ResNet-18 scores show the mean and sample standard deviation over three seeds. With one quarter of training labels, validation F1 retained 86.7% for paddy and 94.2% for mango. Only mango reached 90% retention.
+Baselines are single fits. ResNet-18 scores show the mean and sample standard deviation over three seeds. With one quarter of the training labels, paddy retained 86.7% of its full-label validation F1 and mango retained 94.2%. Only mango reached the 90% target.
+
+**Verify the table without training.** Run `python check_results.py` from the repository root with Python 3.10 or later. It uses the standard library to recalculate accuracy, precision, recall and macro F1 from ten confusion matrices, check test counts and confirm which seed each app uses. See the [reference tables](reference/) for the split lists, tuning trials and ablations.
+
+The table reports averages. Each deployed model uses one seed selected by validation F1. On the held-out test set, paddy seed 2 classified **1,910 of 2,099** images correctly and mango seed 1 classified **841 of 856** correctly.
 
 ## Run the application
 
@@ -72,7 +85,7 @@ python app/test_inference.py
 python app/app.py
 ```
 
-Open http://127.0.0.1:7860 and choose Paddy or Mango. Upload a clear photograph and press **Predict variety**. The first request loads that crop’s model. The download script checks SHA-256 before installation. For manual installation, use [paddy](https://drive.google.com/file/d/1Jypfhkbq5i_729kqbfv3yXUX29PMudsD/view?usp=drivesdk) and [mango](https://drive.google.com/file/d/19bQt4C0o-6G3B7ZgxoMk4DBGHycE3j65/view?usp=drivesdk) and put each file at `app/models/<crop>/week4.pt` beside its matching `inference.json`.
+Open http://127.0.0.1:7860 and choose Paddy or Mango. Upload a clear photograph and press **Predict variety**. The first request loads that crop’s model. The download script checks SHA-256 before installation. For manual installation, download [HAWI_paddy_v1.pt](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/download/v1.0/HAWI_paddy_v1.pt) and [HAWI_mango_v1.pt](https://github.com/f2024ai006-code/HAWI-s-Projects/releases/download/v1.0/HAWI_mango_v1.pt). Rename each file to `week4.pt` and put it in `app/models/paddy/` or `app/models/mango/` beside its matching `inference.json`. Run `python app/get_models.py` to check both copies.
 
 **Docker** runs the same Gradio app with one command from the repository root.
 
@@ -92,18 +105,24 @@ On 12 held-out photographs the browser and local Python agreed on every top labe
 
 ## Reproduce training
 
-Use a separate environment with a compatible GPU build of PyTorch. Prepare `Original.zip` and `MangoOriginal.zip` under the project directory. The accompanying Week 2 run must have the matching splits and baseline results. Earlier public manifests with different assignments will fail validation. The deployment does not require these inputs.
+For an offline check of file identities, class coverage, label budgets and scoring, run these commands from the repository root. They require only NumPy, pandas and Pillow.
+
+```sh
+python -m pip install numpy pandas pillow
+python test_week3.py
+python 02_proposed_model.py --week2 reference --audit
+```
+
+For training, place `Original.zip` and `MangoOriginal.zip` from the dataset authors in a local `DL_Project/` directory. Keep the original archive paths intact. Use a separate environment with a compatible build of PyTorch and TorchVision. Training downloads ImageNet weights on first use and writes a new run in `DL_Project/Week3_outputs/`.
 
 ```sh
 python -m pip install -r requirements-training.txt
-python 02_proposed_model.py --project DL_Project --week2 DL_Project/Week2_outputs/run_20261225_120141_523867 --audit
-python 02_proposed_model.py --project DL_Project --week2 DL_Project/Week2_outputs/run_20261225_120141_523867
+python 02_proposed_model.py --project DL_Project --week2 reference
 ```
 
-- `app/` contains the Python web application, model downloader, checks and offline interface.
-- `app/models/` contains ordered class names, image transforms and model hashes.
-- `02_proposed_model.ipynb` and `02_proposed_model.py` contain the training experiments.
-- `03_deployment_check.ipynb` uses the original private Drive layout to reload and compare twelve selected hold-out images. Adjust ROOT for another run. Set SHARE to False to skip the temporary public tunnel.
+- [Week 2 setup](EXPERIMENTS.md#how-to-run) covers the baseline notebooks, environment and archive layout. Both notebooks contain the same source cells.
+- Use [reference/splits](reference/splits/) for the reported runs. The [earlier splits](splits/) have the same totals but different assignments. The training script rejects them.
+- [Week 4 checks](03_deployment_check.ipynb) use a completed training run and original archives in Drive. Set `ROOT` to the new run folder. Public sharing is off by default.
 
 ## Safety and limitations
 
@@ -113,7 +132,7 @@ Use an image of one grain or fruit. Unsupported varieties, clutter or the wrong 
 
 | Student | Roll number | Work |
 |---|---|---|
-| Muhammad Ibrahim Naveed | F2024AI006 | Notebook integration, project documentation |
+| Muhammad Ibrahim Naveed | F2024AI006 | Group leader, notebook integration and project documentation |
 | M. Aliyan | F2024AI043 | Experiment scripts and fixes |
 | Abdul Wahab | F2024AI016 | Data cleaning, exploratory analysis, plots and requirements |
 | Hussain Afroz Khan | F2024AI035 | Dataset preparation and classical baseline |

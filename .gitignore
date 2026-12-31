@@ -1,1 +1,32 @@
+# Local environments and runtime caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
 
+# Local datasets, training artifacts and private course material
+/DL_Project/
+/data/
+/results/
+Week[234]_outputs/
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.onnx
+/browser-models/
+/browser-test/
+/evidence/
+/reports/
+*.docx
+*.pdf
+*.pptx
+*.xlsx
+*.mp4
