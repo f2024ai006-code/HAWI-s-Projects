@@ -1,0 +1,5 @@
+number,value,datetime_start,datetime_complete,duration,params_arch,params_lr,system_attrs_fixed_params,state
+0,0.8951841687602802,2026-12-26 10:57:57.252662,2026-12-26 11:01:24.499527,0 days 00:03:27.246865,resnet18,0.0001,"{'arch': 'resnet18', 'lr': 0.0001}",COMPLETE
+1,0.909842311036017,2026-12-26 11:01:24.500763,2026-12-26 11:04:55.328865,0 days 00:03:30.828102,resnet18,0.0003,"{'arch': 'resnet18', 'lr': 0.0003}",COMPLETE
+2,0.7260547168322943,2026-12-26 11:04:55.330230,2026-12-26 11:05:52.718511,0 days 00:00:57.388281,mobilenet_v3_small,0.0001,"{'arch': 'mobilenet_v3_small', 'lr': 0.0001}",COMPLETE
+3,0.7641638228377705,2026-12-26 11:05:52.719766,2026-12-26 11:06:42.126678,0 days 00:00:49.406912,mobilenet_v3_small,0.0003,"{'arch': 'mobilenet_v3_small', 'lr': 0.0003}",COMPLETE
